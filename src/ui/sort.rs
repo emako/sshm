@@ -10,15 +10,6 @@ pub enum SortMode {
     ByLastUsed,
 }
 
-impl SortMode {
-    pub fn next(self) -> Self {
-        match self {
-            SortMode::ByName => SortMode::ByLastUsed,
-            SortMode::ByLastUsed => SortMode::ByName,
-        }
-    }
-}
-
 impl std::fmt::Display for SortMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

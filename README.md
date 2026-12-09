@@ -74,7 +74,7 @@ Launch without arguments to open the interactive TUI:
 sshm
 ```
 
-#### Search Bar (focused by default)
+#### Search Bar (unfocused by default; press `S` / `Tab` / `/` to focus)
 | Key | Action |
 |---|---|
 | Type text | Filter hosts by name, hostname, user, or tags (multi-word intersection) |
@@ -88,7 +88,7 @@ sshm
 |---|---|
 | `↑` / `↓` or `j` / `k` | Navigate hosts |
 | `Enter` | Connect to selected host |
-| `/` or `Ctrl+F` or `Tab` | Focus search bar |
+| `S` or `/` or `Ctrl+F` or `Tab` | Focus search bar |
 | `a` | Add a new host (prompts for target file when `Include` files exist) |
 | `e` | Edit selected host (`Ctrl+J`/`Ctrl+K` switch tabs, `Ctrl+A`/`Ctrl+D` manage multi-host aliases, `Ctrl+S` save) |
 | `i` | Show host information (`e`/`Enter` switches to edit) |
@@ -97,7 +97,7 @@ sshm
 | `f` | Setup Local (`-L`), Remote (`-R`), or Dynamic (`-D`) port forwarding |
 | `p` | Re-check connectivity status for all visible hosts |
 | `H` | Toggle visibility of `hidden`-tagged hosts |
-| `s` / `n` / `r` | Cycle sort mode / sort by Name / sort by Last Login |
+| `n` / `r` | Sort by Name / sort by Last Login |
 | `U` | Open Velopack updater modal (check / download & apply update) |
 | `h` | Show keyboard shortcuts help |
 | `q` / `Ctrl+C` / `Esc` | Quit |
@@ -194,7 +194,7 @@ Host internal-bastion
 ```json
 {
   "check_for_updates": true,
-  "focus_search_on_start": true,
+  "focus_search_on_start": false,
   "ping_on_start": true,
   "update_url": "https://github.com/emako/sshm",
   "key_bindings": {
@@ -207,7 +207,7 @@ Host internal-bastion
 | Field | Default | Description |
 |---|---|---|
 | `check_for_updates` | `true` | Enable/disable background Velopack update check at TUI startup |
-| `focus_search_on_start` | `true` | Focus search bar on startup (`false` starts on the host table) |
+| `focus_search_on_start` | `false` | Focus search bar on startup (`true` starts in the search input) |
 | `ping_on_start` | `true` | Automatically ping all visible hosts on startup |
 | `update_url` | `https://github.com/emako/sshm` | Velopack feed URL or local directory (overridable via `SSHM_UPDATE_URL` or `--source`) |
 | `key_bindings.quit_keys` | `["q", "ctrl+c"]` | Keys that quit the TUI |

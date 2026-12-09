@@ -49,7 +49,7 @@ pub struct Cli {
     #[arg(short = 't', long = "tty")]
     pub tty: bool,
 
-    /// Focus on search input at startup (the default, unless focus_search_on_start is false)
+    /// Focus on search input at startup (overrides focus_search_on_start=false)
     #[arg(short = 's', long = "search", global = true)]
     pub search: bool,
 

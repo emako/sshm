@@ -134,6 +134,7 @@ fn test_all_tui_views_render_with_rounded_borders_only() {
     );
 
     // 1. Main list view (search focused)
+    app.focus_search();
     let out = render_to_string(&mut app, 100, 32);
     assert_rounded_borders_only(&out, "list-search-focused");
     assert!(out.contains("web-01"));
@@ -248,9 +249,11 @@ fn test_search_first_navigation_connect_and_esc_behavior() {
         Some(hm),
     );
 
-    // Search is focused by default; hidden host is excluded initially
-    assert!(app.search_mode);
+    // Table focused by default; S focuses search. Hidden host is excluded initially
+    assert!(!app.search_mode);
     assert_eq!(app.filtered_hosts.len(), 3);
+    app.handle_key(key(KeyCode::Char('s')));
+    assert!(app.search_mode);
 
     // Type "server" and navigate with Down / Ctrl+N / Up / Ctrl+P without leaving search
     for ch in "server".chars() {
@@ -326,14 +329,16 @@ fn test_disable_esc_quit_and_table_shortcuts() {
     assert!(app.show_hidden);
     assert_eq!(app.filtered_hosts.len(), 4);
 
-    // Sort mode switches
+    // Sort mode switches; S focuses search instead of cycling sort
     assert_eq!(app.sort_mode, SortMode::ByName);
-    app.handle_key(key(KeyCode::Char('s')));
-    assert_eq!(app.sort_mode, SortMode::ByLastUsed);
     app.handle_key(key(KeyCode::Char('n')));
     assert_eq!(app.sort_mode, SortMode::ByName);
     app.handle_key(key(KeyCode::Char('r')));
     assert_eq!(app.sort_mode, SortMode::ByLastUsed);
+    app.handle_key(key(KeyCode::Char('s')));
+    assert!(app.search_mode);
+    app.focus_table();
+    assert!(!app.search_mode);
 
     // 'q' quits from table
     assert!(matches!(app.handle_key(key(KeyCode::Char('q'))), AppAction::Quit));

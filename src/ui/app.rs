@@ -539,6 +539,7 @@ impl App {
                 return AppAction::Continue;
             }
             (KeyCode::Char('/'), KeyModifiers::NONE)
+            | (KeyCode::Char('s'), KeyModifiers::NONE)
             | (KeyCode::Char('f'), KeyModifiers::CONTROL)
                 if !self.search_mode && !self.delete_mode =>
             {
@@ -688,10 +689,6 @@ impl App {
                 self.show_hidden = !self.show_hidden;
                 let visible = self.apply_visibility_filter(&self.all_hosts);
                 self.hosts = sort_hosts(&visible, self.sort_mode, self.history_manager.as_ref());
-                self.refresh_filtered_hosts(false);
-            }
-            (KeyCode::Char('s'), KeyModifiers::NONE) => {
-                self.sort_mode = self.sort_mode.next();
                 self.refresh_filtered_hosts(false);
             }
             (KeyCode::Char('n'), KeyModifiers::NONE) => {

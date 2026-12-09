@@ -45,7 +45,7 @@ pub struct AppConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check_for_updates: Option<bool>,
 
-    /// If false, the host table has focus at startup instead of the search input (default: `true`).
+    /// If true, the search input has focus at startup instead of the host table (default: `false`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focus_search_on_start: Option<bool>,
 
@@ -64,9 +64,9 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
-    /// Returns true if the search input has focus at startup (default: true).
+    /// Returns true if the search input has focus at startup (default: false).
     pub fn is_focus_search_on_start(&self) -> bool {
-        self.focus_search_on_start.unwrap_or(true)
+        self.focus_search_on_start.unwrap_or(false)
     }
 
     /// Returns true if hosts are pinged when the TUI starts (default: true).
@@ -167,7 +167,7 @@ mod tests {
     fn test_default_config_values() {
         let cfg = get_default_app_config();
         assert!(cfg.is_update_check_enabled());
-        assert!(cfg.is_focus_search_on_start());
+        assert!(!cfg.is_focus_search_on_start());
         assert!(cfg.is_ping_on_start());
         assert_eq!(cfg.key_bindings.quit_keys, vec!["q", "ctrl+c"]);
         assert!(!cfg.key_bindings.disable_esc_quit);
@@ -196,7 +196,7 @@ mod tests {
         let loaded = load_app_config_from(&path).unwrap();
         assert!(path.exists());
         assert!(loaded.is_update_check_enabled());
-        assert!(loaded.is_focus_search_on_start());
+        assert!(!loaded.is_focus_search_on_start());
         assert!(loaded.is_ping_on_start());
 
         fs::write(

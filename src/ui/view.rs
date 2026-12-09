@@ -170,7 +170,7 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
     let search_prefix = if app.search_mode {
         "Search: "
     } else {
-        "Search (/ or Tab to focus): "
+        "Search (S/Tab to focus): "
     };
     let search_widget = Paragraph::new(app.search_input.render_line(search_prefix))
         .block(rounded_block(search_border_color));
@@ -255,9 +255,9 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
     let help_text = if app.search_mode {
         " ↑/↓: select • Enter: connect • Tab: table shortcuts • Esc: clear/quit"
     } else if has_update {
-        " ↑/↓: navigate • Enter: connect • Tab: search • i: info • U: update • h: help • q: quit"
+        " ↑/↓: navigate • Enter: connect • S/Tab: search • i: info • U: update • h: help • q: quit"
     } else {
-        " ↑/↓: navigate • Enter: connect • Tab: search • i: info • h: help • q: quit"
+        " ↑/↓: navigate • Enter: connect • S/Tab: search • i: info • h: help • q: quit"
     };
     frame.render_widget(Paragraph::new(help_text).style(help_style()), chunks[idx]);
 }
