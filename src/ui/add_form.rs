@@ -355,11 +355,12 @@ impl AddForm {
             lines.push(Line::raw(""));
         }
 
-        // Split inner area for form content, optional error box, and footer help
+        // Split inner area for form content, optional error box, separator, and footer help
         let error_height = if self.error.is_some() { 3 } else { 0 };
         let chunks = Layout::vertical([
             Constraint::Min(4),
             Constraint::Length(error_height),
+            Constraint::Length(1),
             Constraint::Length(3),
         ])
         .split(inner);
@@ -388,6 +389,12 @@ impl AddForm {
             frame.render_widget(err_widget, chunks[1]);
         }
 
+        let sep = Line::from(Span::styled(
+            "─".repeat(chunks[2].width as usize),
+            help_style(),
+        ));
+        frame.render_widget(Paragraph::new(sep), chunks[2]);
+
         let help_lines = vec![
             Line::from(Span::styled(
                 "Tab/Shift+Tab: navigate • Ctrl+J/K: switch tabs",
@@ -402,6 +409,6 @@ impl AddForm {
                 Style::default().fg(PRIMARY_COLOR),
             )),
         ];
-        frame.render_widget(Paragraph::new(help_lines), chunks[2]);
+        frame.render_widget(Paragraph::new(help_lines), chunks[3]);
     }
 }
