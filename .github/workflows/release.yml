@@ -74,36 +74,44 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Archive names match Gu1llaum-3/sshm GoReleaser assets:
+          # sshm_{Darwin|Linux|Windows}_{x86_64|arm64|i386|armvN}.{tar.gz|zip}
           - name: linux-x86_64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            asset: sshm-linux-x86_64
+            archive: sshm_Linux_x86_64.tar.gz
             ext: ""
+            format: tar.gz
           - name: linux-aarch64
             os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            asset: sshm-linux-aarch64
+            archive: sshm_Linux_arm64.tar.gz
             ext: ""
+            format: tar.gz
           - name: windows-x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            asset: sshm-windows-x86_64
+            archive: sshm_Windows_x86_64.zip
             ext: ".exe"
+            format: zip
           - name: windows-aarch64
             os: windows-11-arm
             target: aarch64-pc-windows-msvc
-            asset: sshm-windows-aarch64
+            archive: sshm_Windows_arm64.zip
             ext: ".exe"
+            format: zip
           - name: macos-aarch64
             os: macos-latest
             target: aarch64-apple-darwin
-            asset: sshm-macos-aarch64
+            archive: sshm_Darwin_arm64.tar.gz
             ext: ""
+            format: tar.gz
           - name: macos-x86_64
             os: macos-15-intel
             target: x86_64-apple-darwin
-            asset: sshm-macos-x86_64
+            archive: sshm_Darwin_x86_64.tar.gz
             ext: ""
+            format: tar.gz
 
     steps:
       - name: Checkout
@@ -124,23 +132,41 @@ jobs:
       - name: Build release
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      - name: Stage asset
+      - name: Package archive
         shell: bash
         run: |
-          mkdir -p dist
+          set -euo pipefail
+          mkdir -p dist staging
           src="target/${{ matrix.target }}/release/sshm${{ matrix.ext }}"
-          dst="dist/${{ matrix.asset }}${{ matrix.ext }}"
+          dst="staging/sshm${{ matrix.ext }}"
           cp "$src" "$dst"
           if [ "${{ runner.os }}" != "Windows" ]; then
             chmod +x "$dst"
           fi
+          cp LICENSE README.md staging/
+          (
+            cd staging
+            case "${{ matrix.format }}" in
+              tar.gz)
+                tar -czf "../dist/${{ matrix.archive }}" "sshm${{ matrix.ext }}" LICENSE README.md
+                ;;
+              zip)
+                # bsdtar on GitHub runners can write zip via -a / --format zip
+                tar -a -cf "../dist/${{ matrix.archive }}" "sshm${{ matrix.ext }}" LICENSE README.md
+                ;;
+              *)
+                echo "Unknown archive format: ${{ matrix.format }}" >&2
+                exit 1
+                ;;
+            esac
+          )
           ls -lh dist
 
       - name: Upload asset
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset }}
-          path: dist/${{ matrix.asset }}${{ matrix.ext }}
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 14
 
@@ -155,15 +181,20 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: List assets
-        run: ls -lh dist
+      - name: Generate checksums
+        working-directory: dist
+        run: |
+          sha256sum * > checksums.txt
+          cat checksums.txt
+          ls -lh
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "$TAG" dist/* \
             --repo "${{ github.repository }}" \
-            --title "$TAG" \
+            --title "sshm $VERSION" \
             --generate-notes
