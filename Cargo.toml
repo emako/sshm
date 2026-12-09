@@ -1,6 +1,6 @@
 [package]
 name = "sshm"
-version = "0.1.0"
+version = "1.12.0"
 edition = "2021"
 description = "SSH Manager - A modern, interactive SSH connection manager for your terminal"
 license = "MIT"

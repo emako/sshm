@@ -57,7 +57,7 @@ dotnet tool update -g vpk
 cargo build --release
 
 # Pack a Velopack release (Windows example)
-vpk pack -u sshm -v 0.1.0 -p target/release -e sshm.exe
+vpk pack -u sshm -v 1.12.0 -p target/release -e sshm.exe
 ```
 
 Publish the generated release assets (`releases.<channel>.json`, `*.nupkg`, setup executable) to GitHub Releases or any static HTTP server, and installed clients will automatically check for and apply updates via Velopack.

@@ -2,11 +2,11 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release (e.g. v0.1.0); leave empty to use the pushed tag"
+        description: "Existing tag to release (e.g. 0.1.0 or v0.1.0); leave empty to use the pushed tag"
         required: false
         type: string
 
@@ -32,19 +32,16 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="${{ inputs.tag }}"
             if [ -z "$TAG" ]; then
-              echo "workflow_dispatch requires a tag input (e.g. v0.1.0)" >&2
+              echo "workflow_dispatch requires a tag input (e.g. 0.1.0)" >&2
               exit 1
             fi
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          case "$TAG" in
-            v*) ;;
-            *)
-              echo "Tag must look like v0.1.0, got: $TAG" >&2
-              exit 1
-              ;;
-          esac
+          if [ -z "$TAG" ]; then
+            echo "Tag is empty" >&2
+            exit 1
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
@@ -57,6 +54,7 @@ jobs:
         shell: bash
         run: |
           TAG="${{ steps.tag.outputs.tag }}"
+          # Optional leading "v" is ignored when comparing to Cargo.toml
           VERSION="${TAG#v}"
           CARGO_VERSION="$(sed -n '/^\[package\]/,/^\[/{s/^version *= *"\([^"]*\)"/\1/p;}' Cargo.toml | head -n1)"
           if [ "$VERSION" != "$CARGO_VERSION" ]; then
