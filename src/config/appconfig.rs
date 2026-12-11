@@ -9,7 +9,8 @@ use crate::config::ssh::get_sshm_config_dir;
 /// Configurable key bindings for the application.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeyBindings {
-    /// Keys that will quit the application (default: `["q", "ctrl+c"]`).
+    /// Keys that will quit the application (default: `["q"]`).
+    /// Note: `Ctrl+C` copies the selected host IP in the host list.
     #[serde(default = "default_quit_keys")]
     pub quit_keys: Vec<String>,
 
@@ -19,7 +20,7 @@ pub struct KeyBindings {
 }
 
 fn default_quit_keys() -> Vec<String> {
-    vec!["q".to_string(), "ctrl+c".to_string()]
+    vec!["q".to_string()]
 }
 
 impl Default for KeyBindings {
@@ -182,7 +183,7 @@ mod tests {
         assert!(!cfg.is_focus_search_on_start());
         assert!(cfg.is_ping_on_start());
         assert!(cfg.is_use_builtin_tui());
-        assert_eq!(cfg.key_bindings.quit_keys, vec!["q", "ctrl+c"]);
+        assert_eq!(cfg.key_bindings.quit_keys, vec!["q"]);
         assert!(!cfg.key_bindings.disable_esc_quit);
     }
 
@@ -190,14 +191,14 @@ mod tests {
     fn test_key_bindings_should_quit() {
         let mut kb = get_default_key_bindings();
         assert!(kb.should_quit_on_key("q"));
-        assert!(kb.should_quit_on_key("ctrl+c"));
+        assert!(!kb.should_quit_on_key("ctrl+c"));
         assert!(kb.should_quit_on_key("esc"));
         assert!(!kb.should_quit_on_key("a"));
 
         kb.disable_esc_quit = true;
         assert!(!kb.should_quit_on_key("esc"));
         assert!(kb.should_quit_on_key("q"));
-        assert!(kb.should_quit_on_key("ctrl+c"));
+        assert!(!kb.should_quit_on_key("ctrl+c"));
     }
 
     #[test]
@@ -239,6 +240,6 @@ mod tests {
         );
         assert!(loaded.key_bindings.disable_esc_quit);
         // Empty quit_keys merged with defaults
-        assert_eq!(loaded.key_bindings.quit_keys, vec!["q", "ctrl+c"]);
+        assert_eq!(loaded.key_bindings.quit_keys, vec!["q"]);
     }
 }

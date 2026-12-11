@@ -87,6 +87,7 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
         .as_ref()
         .is_some_and(|u| u.available);
     let has_error = app.error_message.is_some();
+    let has_info = app.info_message.is_some();
     let has_hidden_banner = app.show_hidden;
 
     let mut constraints: Vec<Constraint> = vec![
@@ -97,6 +98,9 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
     }
     if has_error {
         constraints.push(Constraint::Length(3)); // Rounded error banner
+    }
+    if has_info {
+        constraints.push(Constraint::Length(3)); // Rounded info banner
     }
     if has_hidden_banner {
         constraints.push(Constraint::Length(1)); // Hidden hosts indicator
@@ -144,6 +148,22 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
             )))
             .alignment(Alignment::Center)
             .block(rounded_block(ERROR_COLOR));
+            frame.render_widget(banner, chunks[idx]);
+        }
+        idx += 1;
+    }
+
+    // 3b. Info Notification Banner (rounded)
+    if has_info {
+        if let Some(ref msg) = app.info_message {
+            let banner = Paragraph::new(Line::from(Span::styled(
+                msg.clone(),
+                Style::default()
+                    .fg(SUCCESS_COLOR)
+                    .add_modifier(Modifier::BOLD),
+            )))
+            .alignment(Alignment::Center)
+            .block(rounded_block(SUCCESS_COLOR));
             frame.render_widget(banner, chunks[idx]);
         }
         idx += 1;
@@ -260,11 +280,11 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
 
     // 7. Footer Help Line
     let help_text = if app.search_mode {
-        " ↑/↓: select • Enter: connect • Tab: table shortcuts • Esc: clear/quit"
+        " ↑/↓: select • Enter: connect • e: edit • Ctrl+C: copy IP • Tab: table • Esc: clear/quit"
     } else if has_update {
-        " ↑/↓: navigate • Enter: connect • S/Tab: search • i: info • U: update • h: help • q: quit"
+        " ↑/↓ • Enter: connect • e: edit • Ctrl+C: copy IP • S/Tab • U: update • h: help • q: quit"
     } else {
-        " ↑/↓: navigate • Enter: connect • S/Tab: search • i: info • h: help • q: quit"
+        " ↑/↓: navigate • Enter: connect • e: edit • Ctrl+C: copy IP • S/Tab: search • h: help • q: quit"
     };
     frame.render_widget(Paragraph::new(help_text).style(help_style()), chunks[idx]);
 }

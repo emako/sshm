@@ -149,13 +149,7 @@ impl AddForm {
             (KeyCode::Char('s'), KeyModifiers::CONTROL) => {
                 return self.submit();
             }
-            (KeyCode::Char('j'), KeyModifiers::CONTROL) => {
-                self.current_tab = (self.current_tab + 1) % 2;
-                self.focused = self.tab_inputs(self.current_tab)[0];
-                self.update_focus();
-                return AddFormAction::None;
-            }
-            (KeyCode::Char('k'), KeyModifiers::CONTROL) => {
+            (KeyCode::Char('t'), KeyModifiers::CONTROL) => {
                 self.current_tab = (self.current_tab + 1) % 2;
                 self.focused = self.tab_inputs(self.current_tab)[0];
                 self.update_focus();
@@ -397,7 +391,7 @@ impl AddForm {
 
         let help_lines = vec![
             Line::from(Span::styled(
-                "Tab/Shift+Tab: navigate • Ctrl+J/K: switch tabs",
+                "Tab/Shift+Tab: navigate • Ctrl+T: switch tabs",
                 help_style(),
             )),
             Line::from(Span::styled(

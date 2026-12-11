@@ -226,8 +226,7 @@ impl EditForm {
             (KeyCode::Char('s'), KeyModifiers::CONTROL) => {
                 return self.submit();
             }
-            (KeyCode::Char('j'), KeyModifiers::CONTROL)
-            | (KeyCode::Char('k'), KeyModifiers::CONTROL) => {
+            (KeyCode::Char('t'), KeyModifiers::CONTROL) => {
                 self.current_tab = (self.current_tab + 1) % 2;
                 if self.focus_area == FocusArea::Properties {
                     self.focused = self.properties_for_tab(self.current_tab)[0];
@@ -575,9 +574,9 @@ impl EditForm {
         frame.render_widget(Paragraph::new(sep), chunks[2]);
 
         let nav_help = if self.host_inputs.len() > 1 {
-            "Tab/↑↓/Enter: navigate • Ctrl+J/K: tabs • Ctrl+A: add host • Ctrl+D: delete host"
+            "Tab/↑↓/Enter: navigate • Ctrl+T: tabs • Ctrl+A: add host • Ctrl+D: delete host"
         } else {
-            "Tab/↑↓/Enter: navigate • Ctrl+J/K: switch tabs • Ctrl+A: add host"
+            "Tab/↑↓/Enter: navigate • Ctrl+T: switch tabs • Ctrl+A: add host"
         };
         let help_lines = vec![
             Line::from(Span::styled(nav_help, help_style())),

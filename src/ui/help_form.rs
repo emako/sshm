@@ -31,7 +31,7 @@ impl HelpForm {
 
     pub fn render(&self, frame: &mut Frame, area: Rect) {
         let popup_width = area.width.min(76).max(56.min(area.width));
-        let popup_height = area.height.min(21);
+        let popup_height = area.height.min(22);
         let popup = centered_rect_fixed(popup_width, popup_height, area);
 
         frame.render_widget(Clear, popup);
@@ -69,6 +69,7 @@ impl HelpForm {
             kv("⏎", "connect (also from search)"),
             kv("↑↓", "select (Ctrl+P/N in search)"),
             kv("i", "show host information"),
+            kv("^C", "copy selected Hostname/IP"),
             kv("s/", "search hosts"),
             kv("Tab", "switch search / table"),
             Line::raw(""),

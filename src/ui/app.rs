@@ -22,6 +22,7 @@ use crate::ui::move_form::{MoveForm, MoveFormAction};
 use crate::ui::port_forward_form::{PortForwardAction, PortForwardForm};
 use crate::ui::sort::{filter_hosts, sort_hosts, SortMode};
 use crate::ui::text_input::TextInput;
+use crate::ui::utils::copy_to_clipboard;
 use crate::version::{check_for_updates, CheckOptions, UpdateError, UpdateStatus};
 
 /// Active view mode inside the TUI.
@@ -80,6 +81,8 @@ pub struct App {
     pub file_selector: Option<FileSelector>,
     pub error_message: Option<String>,
     pub error_expires_at: Option<Instant>,
+    pub info_message: Option<String>,
+    pub info_expires_at: Option<Instant>,
     persist_config: bool,
     ping_rx: Option<Receiver<HostPingResult>>,
     update_rx: Option<Receiver<Result<UpdateStatus, UpdateError>>>,
@@ -172,6 +175,8 @@ impl App {
             file_selector: None,
             error_message: None,
             error_expires_at: None,
+            info_message: None,
+            info_expires_at: None,
             persist_config: false,
             ping_rx: None,
             update_rx: None,
@@ -209,12 +214,18 @@ impl App {
         self.update_rx = Some(rx);
     }
 
-    /// Drains any completed background ping or Velopack update results and expires timed errors.
+    /// Drains any completed background ping or Velopack update results and expires timed banners.
     pub fn poll_background(&mut self) {
         if let Some(expires) = self.error_expires_at {
             if Instant::now() >= expires {
                 self.error_message = None;
                 self.error_expires_at = None;
+            }
+        }
+        if let Some(expires) = self.info_expires_at {
+            if Instant::now() >= expires {
+                self.info_message = None;
+                self.info_expires_at = None;
             }
         }
 
@@ -251,8 +262,47 @@ impl App {
     }
 
     pub fn set_timed_error(&mut self, msg: impl Into<String>) {
+        self.info_message = None;
+        self.info_expires_at = None;
         self.error_message = Some(msg.into());
         self.error_expires_at = Some(Instant::now() + Duration::from_secs(3));
+    }
+
+    pub fn set_timed_info(&mut self, msg: impl Into<String>) {
+        self.error_message = None;
+        self.error_expires_at = None;
+        self.info_message = Some(msg.into());
+        self.info_expires_at = Some(Instant::now() + Duration::from_secs(2));
+    }
+
+    /// Opens the edit form for the currently selected host.
+    fn open_edit_selected(&mut self) {
+        if let Some(host) = self.selected_host().cloned() {
+            match EditForm::new(&host.name, self.config_file.as_deref()) {
+                Ok(form) => {
+                    self.edit_form = Some(form);
+                    self.view_mode = ViewMode::Edit;
+                }
+                Err(err) => self.set_timed_error(err.to_string()),
+            }
+        }
+    }
+
+    /// Copies the selected host's Hostname/IP to the system clipboard.
+    fn copy_selected_ip(&mut self) {
+        let Some(host) = self.selected_host() else {
+            self.set_timed_error("No host selected".to_string());
+            return;
+        };
+        let ip = if host.hostname.trim().is_empty() {
+            host.name.clone()
+        } else {
+            host.hostname.clone()
+        };
+        match copy_to_clipboard(&ip) {
+            Ok(()) => self.set_timed_info(format!("Copied IP: {ip}")),
+            Err(err) => self.set_timed_error(err.to_string()),
+        }
     }
 
     pub fn selected_host(&self) -> Option<&SSHHost> {
@@ -530,16 +580,13 @@ impl App {
         let key_str = normalize_key_string(key);
 
         match (key.code, key.modifiers) {
-            (KeyCode::Esc, _) | (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
+            (KeyCode::Esc, _) => {
                 if self.delete_mode {
                     self.delete_mode = false;
                     self.delete_host = None;
                     return AppAction::Continue;
                 }
-                if key.code == KeyCode::Esc
-                    && self.search_mode
-                    && !self.search_input.value().is_empty()
-                {
+                if self.search_mode && !self.search_input.value().is_empty() {
                     self.search_input.clear();
                     self.refresh_filtered_hosts(true);
                     return AppAction::Continue;
@@ -547,6 +594,15 @@ impl App {
                 if self.app_config.key_bindings.should_quit_on_key(&key_str) {
                     return AppAction::Quit;
                 }
+                return AppAction::Continue;
+            }
+            (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
+                if self.delete_mode {
+                    self.delete_mode = false;
+                    self.delete_host = None;
+                    return AppAction::Continue;
+                }
+                self.copy_selected_ip();
                 return AppAction::Continue;
             }
             (KeyCode::Char('q'), KeyModifiers::NONE) if !self.search_mode && !self.delete_mode => {
@@ -571,6 +627,10 @@ impl App {
                 if self.search_mode =>
             {
                 self.move_down();
+                return AppAction::Continue;
+            }
+            (KeyCode::Char('e'), KeyModifiers::NONE) if self.search_mode && !self.delete_mode => {
+                self.open_edit_selected();
                 return AppAction::Continue;
             }
             (KeyCode::Tab, _) if !self.delete_mode => {
@@ -648,15 +708,7 @@ impl App {
                 }
             }
             (KeyCode::Char('e'), KeyModifiers::NONE) => {
-                if let Some(host) = self.selected_host().cloned() {
-                    match EditForm::new(&host.name, self.config_file.as_deref()) {
-                        Ok(form) => {
-                            self.edit_form = Some(form);
-                            self.view_mode = ViewMode::Edit;
-                        }
-                        Err(err) => self.set_timed_error(err.to_string()),
-                    }
-                }
+                self.open_edit_selected();
             }
             (KeyCode::Char('m'), KeyModifiers::NONE) => {
                 if let Some(host) = self.selected_host().cloned() {
@@ -751,5 +803,80 @@ fn normalize_key_string(key: KeyEvent) -> String {
         }
         (KeyCode::Char(c), _) => c.to_string(),
         _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    fn sample_host(name: &str, hostname: &str) -> SSHHost {
+        SSHHost {
+            name: name.to_string(),
+            hostname: hostname.to_string(),
+            ..SSHHost::default()
+        }
+    }
+
+    fn test_app(hosts: Vec<SSHHost>, search_mode: bool) -> App {
+        let mut app = App::new_with_deps(
+            hosts,
+            None,
+            search_mode,
+            "test".to_string(),
+            AppConfig::default(),
+            None,
+        );
+        app.search_mode = search_mode;
+        if search_mode {
+            app.search_input.focus();
+        } else {
+            app.focus_table();
+        }
+        app
+    }
+
+    #[test]
+    fn e_opens_edit_from_host_table() {
+        let mut app = test_app(vec![sample_host("web", "10.0.0.1")], false);
+        // EditForm needs a real config file on disk; without one it errors — we
+        // only assert the intent path reaches open_edit_selected via the key.
+        // Use a host that will fail EditForm::new and surface a timed error,
+        // proving `e` was handled as edit (not typed into search / ignored).
+        let _ = app.handle_key(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE));
+        assert!(
+            app.view_mode == ViewMode::Edit || app.error_message.is_some(),
+            "e should open edit or report a load error"
+        );
+    }
+
+    #[test]
+    fn e_opens_edit_while_search_is_focused() {
+        let mut app = test_app(vec![sample_host("web", "10.0.0.1")], true);
+        assert!(app.search_mode);
+        let _ = app.handle_key(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE));
+        assert!(
+            app.view_mode == ViewMode::Edit || app.error_message.is_some(),
+            "e should edit even when search is focused"
+        );
+        assert!(
+            app.search_input.value().is_empty(),
+            "e must not be typed into the search box"
+        );
+    }
+
+    #[test]
+    fn ctrl_c_copies_hostname_ip_instead_of_quitting() {
+        let mut app = test_app(vec![sample_host("web", "10.0.70.62")], false);
+        let action = app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+        assert!(matches!(action, AppAction::Continue));
+        assert!(
+            app.info_message
+                .as_deref()
+                .is_some_and(|m| m.contains("10.0.70.62"))
+                || app.error_message.is_some(),
+            "ctrl+c should copy IP (or report clipboard error), not quit"
+        );
     }
 }

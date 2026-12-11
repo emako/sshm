@@ -1,8 +1,19 @@
 use std::path::Path;
 
+use anyhow::{anyhow, Result};
 use chrono::{DateTime, Utc};
 
 use crate::connectivity::{PingManager, PingStatus};
+
+/// Copies plain text to the system clipboard.
+pub fn copy_to_clipboard(text: &str) -> Result<()> {
+    let mut clipboard =
+        arboard::Clipboard::new().map_err(|err| anyhow!("clipboard unavailable: {err}"))?;
+    clipboard
+        .set_text(text.to_owned())
+        .map_err(|err| anyhow!("failed to set clipboard: {err}"))?;
+    Ok(())
+}
 
 /// Formats a timestamp into a human-readable `"X time ago"` string.
 pub fn format_time_ago(t: DateTime<Utc>) -> String {

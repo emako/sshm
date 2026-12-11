@@ -91,7 +91,8 @@ sshm
 | `Enter` | Connect to selected host |
 | `S` or `/` or `Ctrl+F` or `Tab` | Focus search bar |
 | `a` | Add a new host (prompts for target file when `Include` files exist) |
-| `e` | Edit selected host (`Ctrl+J`/`Ctrl+K` switch tabs, `Ctrl+A`/`Ctrl+D` manage multi-host aliases, `Ctrl+S` save) |
+| `e` | Edit selected host (works from search too; `Ctrl+T` switch tabs, `Ctrl+A`/`Ctrl+D` manage multi-host aliases, `Ctrl+S` save) |
+| `Ctrl+C` | Copy selected host Hostname/IP to the clipboard |
 | `i` | Show host information (`e`/`Enter` switches to edit) |
 | `m` | Move host to another SSH config file (requires `Include` directives) |
 | `d` | Delete selected host (with confirmation dialog) |
@@ -102,7 +103,7 @@ sshm
 | `n` / `r` | Sort by Name / sort by Last Login |
 | `U` | Open Velopack updater modal (check / download & apply update) |
 | `h` | Show keyboard shortcuts help |
-| `q` / `Ctrl+C` / `Esc` | Quit |
+| `q` / `Esc` | Quit |
 
 ---
 
@@ -208,7 +209,7 @@ Host internal-bastion
   "use_builtin_tui": true,
   "update_url": "https://github.com/emako/sshm",
   "key_bindings": {
-    "quit_keys": ["q", "ctrl+c"],
+    "quit_keys": ["q"],
     "disable_esc_quit": false
   }
 }
@@ -221,7 +222,7 @@ Host internal-bastion
 | `ping_on_start` | `true` | Automatically ping all visible hosts on startup |
 | `use_builtin_tui` | `true` | Use the built-in SSH/SFTP TUI client (`true`) or system `ssh` command (`false`) for interactive connections |
 | `update_url` | `https://github.com/emako/sshm` | Velopack feed URL or local directory (overridable via `SSHM_UPDATE_URL` or `--source`) |
-| `key_bindings.quit_keys` | `["q", "ctrl+c"]` | Keys that quit the TUI |
+| `key_bindings.quit_keys` | `["q"]` | Keys that quit the TUI (`Ctrl+C` copies the selected Hostname/IP instead) |
 | `key_bindings.disable_esc_quit` | `false` | Prevent `Esc` from quitting (helpful for Vim users) |
 
 ---
