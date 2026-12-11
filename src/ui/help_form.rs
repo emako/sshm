@@ -31,7 +31,7 @@ impl HelpForm {
 
     pub fn render(&self, frame: &mut Frame, area: Rect) {
         let popup_width = area.width.min(76).max(56.min(area.width));
-        let popup_height = area.height.min(20);
+        let popup_height = area.height.min(21);
         let popup = centered_rect_fixed(popup_width, popup_height, area);
 
         frame.render_widget(Clear, popup);
@@ -83,6 +83,7 @@ impl HelpForm {
         let right_lines = vec![
             Line::from(Span::styled(" Advanced Features", focused_label_style())),
             Line::raw(""),
+            kv("t", "toggle built-in TUI / system ssh"),
             kv("p", "ping all hosts"),
             kv("H", "toggle hidden hosts"),
             kv("f", "setup port forwarding"),

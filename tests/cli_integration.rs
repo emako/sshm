@@ -64,6 +64,24 @@ fn test_cli_parsing_host_and_remote_commands() {
         cli.command,
         Some(Commands::Update { check: true, .. })
     ));
+
+    let cli = Cli::try_parse_from(["sshm", "--system-ssh", "prod-web"]).unwrap();
+    assert!(cli.system_ssh);
+    assert!(!cli.builtin_tui);
+    assert_eq!(cli.host_and_command, vec!["prod-web"]);
+
+    let cli = Cli::try_parse_from(["sshm", "--builtin-tui", "prod-web"]).unwrap();
+    assert!(cli.builtin_tui);
+    assert!(!cli.system_ssh);
+
+    // Mutually exclusive flags
+    assert!(Cli::try_parse_from(["sshm", "--builtin-tui", "--system-ssh"]).is_err());
+
+    let cli = Cli::try_parse_from(["sshm", "tui", "deploy@10.0.0.5:2222"]).unwrap();
+    assert!(matches!(
+        cli.command,
+        Some(Commands::Tui { target: Some(ref t) }) if t == "deploy@10.0.0.5:2222"
+    ));
 }
 
 #[test]

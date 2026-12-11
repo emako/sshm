@@ -15,14 +15,27 @@ anyhow = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.6", features = ["derive", "cargo", "wrap_help"] }
 clap_complete = "4.6"
-crossterm = "0.29"
+crossterm = { version = "0.29", features = ["event-stream"] }
+futures = "0.3"
 glob = "0.3"
 ratatui = { version = "0.30", default-features = false, features = ["crossterm_0_29", "layout-cache", "macros", "underline-color"] }
+russh = { version = "0.64", default-features = false, features = ["ring", "flate2", "rsa"] }
+russh-sftp = "3.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "io-util",
+    "fs",
+    "sync",
+    "time",
+] }
 unicode-width = "0.2"
 velopack = "1.2"
+vt100 = "0.17"
 
 [dev-dependencies]
 tempfile = "3.27"

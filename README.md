@@ -13,6 +13,7 @@
 
 ### Interactive TUI (100% Rounded Borders)
 - **Rounded-Corner Rendering** — Every panel, search box, host table, form, notification banner, and modal dialog renders with clean rounded borders (`BorderType::Rounded`: `╭ ╮ ╰ ╯`) instead of sharp corners.
+- **Built-in Pure-Rust SSH + SFTP TUI Client (Default)** — Powered by `russh` + `russh-sftp` + `vt100` (merged from `sshftp-tui`): interactive `xterm-256color` PTY terminal, dual-pane Midnight Commander-style SFTP file manager (on-demand via `F3`), and live logs tab (`Ctrl+T` cycles tabs, `F10` exits back to `sshm`). Can be toggled anytime with `t` in the host table, `--system-ssh` / `--builtin-tui` CLI flags, or `use_builtin_tui` in `config.json`.
 - **Quick Connect** — Connect to any host directly from search or the host table with `Enter`.
 - **Smart Multi-Word Search** — Focused by default on startup; filters across host name, hostname/IP, user, and tags with space-separated intersection matching.
 - **Full Host CRUD** — Add (`a`), Edit (`e`, including multi-host blocks with `Ctrl+A`/`Ctrl+D`), Move between included configs (`m`), Delete with confirmation (`d`), and View Details (`i`).
@@ -95,6 +96,7 @@ sshm
 | `m` | Move host to another SSH config file (requires `Include` directives) |
 | `d` | Delete selected host (with confirmation dialog) |
 | `f` | Setup Local (`-L`), Remote (`-R`), or Dynamic (`-D`) port forwarding |
+| `t` | Toggle built-in SSH/SFTP TUI client vs system `ssh` command (saved to `config.json`) |
 | `p` | Re-check connectivity status for all visible hosts |
 | `H` | Toggle visibility of `hidden`-tagged hosts |
 | `n` / `r` | Sort by Name / sort by Last Login |
@@ -112,11 +114,18 @@ sshm
 sshm -c /path/to/custom/ssh_config
 sshm -s                         # Force focus on search input at startup
 sshm --no-update-check          # Skip Velopack update check
+sshm --system-ssh               # Use system `ssh` command instead of built-in TUI
+sshm --builtin-tui              # Force built-in SSH/SFTP TUI (default)
 
-# Direct SSH connection (records connection history)
+# Direct SSH connection (uses built-in SSH/SFTP TUI by default; records connection history)
 sshm prod-server
+sshm --system-ssh prod-server   # Connect using system `ssh` instead
 sshm -c /path/to/config prod-server
 sshm prod-server -c /path/to/config
+
+# Open built-in SSH + SFTP TUI client directly
+sshm tui
+sshm tui deploy@10.0.0.5:2222
 
 # Execute remote commands (propagates remote exit code)
 sshm prod-server uptime
@@ -196,6 +205,7 @@ Host internal-bastion
   "check_for_updates": true,
   "focus_search_on_start": false,
   "ping_on_start": true,
+  "use_builtin_tui": true,
   "update_url": "https://github.com/emako/sshm",
   "key_bindings": {
     "quit_keys": ["q", "ctrl+c"],
@@ -209,6 +219,7 @@ Host internal-bastion
 | `check_for_updates` | `true` | Enable/disable background Velopack update check at TUI startup |
 | `focus_search_on_start` | `false` | Focus search bar on startup (`true` starts in the search input) |
 | `ping_on_start` | `true` | Automatically ping all visible hosts on startup |
+| `use_builtin_tui` | `true` | Use the built-in SSH/SFTP TUI client (`true`) or system `ssh` command (`false`) for interactive connections |
 | `update_url` | `https://github.com/emako/sshm` | Velopack feed URL or local directory (overridable via `SSHM_UPDATE_URL` or `--source`) |
 | `key_bindings.quit_keys` | `["q", "ctrl+c"]` | Keys that quit the TUI |
 | `key_bindings.disable_esc_quit` | `false` | Prevent `Esc` from quitting (helpful for Vim users) |
@@ -280,6 +291,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ## Acknowledgments
 
 - [Gu1llaum-3/sshm](https://github.com/Gu1llaum-3/sshm) — Original Go SSHM design and implementation
+- `sshftp-tui` by jenghow (MIT License) — Built-in pure-Rust SSH + SFTP TUI client (`russh`, `russh-sftp`, `vt100`)
 - [Ratatui](https://ratatui.rs/) & [Crossterm](https://github.com/crossterm-rs/crossterm) — Terminal UI rendering
 - [Clap](https://github.com/clap-rs/clap) — Command-line parsing and shell completions
 - [Velopack](https://velopack.io/) — Cross-platform installer and auto-update framework

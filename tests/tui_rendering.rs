@@ -288,14 +288,17 @@ fn test_search_first_navigation_connect_and_esc_behavior() {
     assert_eq!(app.search_input.value(), "");
     assert!(app.search_mode);
 
-    // Filter to "db" and press Enter -> connects and records history
+    // Filter to "db" and press Enter -> connects via built-in TUI by default and records history
     for ch in "db".chars() {
         app.handle_key(key(KeyCode::Char(ch)));
     }
     let act = app.handle_key(key(KeyCode::Enter));
     match act {
-        AppAction::ExecSsh(args) => assert_eq!(args, vec!["db-server"]),
-        other => panic!("expected ExecSsh, got {other:?}"),
+        AppAction::OpenBuiltinTui { host, config_file } => {
+            assert_eq!(host.name, "db-server");
+            assert!(config_file.is_none());
+        }
+        other => panic!("expected OpenBuiltinTui, got {other:?}"),
     }
     assert_eq!(
         app.history_manager
@@ -304,6 +307,15 @@ fn test_search_first_navigation_connect_and_esc_behavior() {
             .get_connection_count("db-server"),
         1
     );
+
+    // Switching to system ssh (via config/toggle) executes system `ssh`
+    app.app_config.use_builtin_tui = Some(false);
+    let act = app.handle_key(key(KeyCode::Enter));
+    match act {
+        AppAction::ExecSsh(args) => assert_eq!(args, vec!["db-server"]),
+        other => panic!("expected ExecSsh, got {other:?}"),
+    }
+    app.app_config.use_builtin_tui = Some(true);
 
     // Second Esc on empty search quits when disable_esc_quit is false
     app.handle_key(key(KeyCode::Esc)); // clears "db"
@@ -339,6 +351,17 @@ fn test_disable_esc_quit_and_table_shortcuts() {
     assert!(app.search_mode);
     app.focus_table();
     assert!(!app.search_mode);
+
+    // Toggle built-in TUI / system ssh with 't'
+    assert!(app.app_config.is_use_builtin_tui());
+    app.handle_key(key(KeyCode::Char('t')));
+    assert!(!app.app_config.is_use_builtin_tui());
+    let rendered_sys = render_to_string(&mut app, 100, 32);
+    assert!(rendered_sys.contains("System ssh"));
+    app.handle_key(key(KeyCode::Char('t')));
+    assert!(app.app_config.is_use_builtin_tui());
+    let rendered_tui = render_to_string(&mut app, 100, 32);
+    assert!(rendered_tui.contains("Built-in TUI"));
 
     // 'q' quits from table
     assert!(matches!(app.handle_key(key(KeyCode::Char('q'))), AppAction::Quit));

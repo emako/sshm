@@ -234,6 +234,13 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
         })
         .collect();
 
+    let client_mode = if app.app_config.is_use_builtin_tui() {
+        "Built-in TUI"
+    } else {
+        "System ssh"
+    };
+    let table_title = format!("Hosts • {client_mode} (t: switch)");
+
     let table = Table::new(
         rows,
         [
@@ -244,7 +251,7 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
         ],
     )
     .header(header_row)
-    .block(rounded_block(table_border_color))
+    .block(rounded_titled_block(table_title, table_border_color))
     .row_highlight_style(selected_style())
     .column_spacing(1);
 

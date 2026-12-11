@@ -1,5 +1,5 @@
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc;
 use std::thread;
@@ -14,6 +14,7 @@ use crate::config::{
     parse_ssh_config_file, quick_host_exists, quick_host_exists_in_file, SSHHost,
 };
 use crate::history::HistoryManager;
+use crate::sshftp::{self, HostHint, LaunchOptions};
 use crate::ui;
 use crate::version::{
     check_for_updates, download_and_apply_update, CheckOptions, UpdateError, APP_VERSION,
@@ -56,6 +57,14 @@ pub struct Cli {
     /// Disable automatic update check
     #[arg(long = "no-update-check", global = true)]
     pub no_update_check: bool,
+
+    /// Use the built-in SSH/SFTP TUI client (default: enabled, overrides config.json)
+    #[arg(long = "builtin-tui", global = true, conflicts_with = "system_ssh")]
+    pub builtin_tui: bool,
+
+    /// Use the system `ssh` command instead of the built-in SSH/SFTP TUI client
+    #[arg(long = "system-ssh", global = true, conflicts_with = "builtin_tui")]
+    pub system_ssh: bool,
 
     /// Print version information
     #[arg(short = 'v', short_alias = 'V', long = "version")]
@@ -115,6 +124,11 @@ pub enum Commands {
         /// Pretty-print JSON output
         #[arg(long = "pretty")]
         pretty: bool,
+    },
+    /// Open the built-in SSH + SFTP TUI client directly
+    Tui {
+        /// Optional connection target to prefill: [user@]host[:port] or SSH config alias
+        target: Option<String>,
     },
     /// Generate shell completion script
     Completion {
@@ -179,6 +193,13 @@ pub fn execute_cli(cli: Cli) -> i32 {
     }
 
     let config_file = cli.config.clone();
+    let builtin_tui_override = if cli.builtin_tui {
+        Some(true)
+    } else if cli.system_ssh {
+        Some(false)
+    } else {
+        None
+    };
 
     match cli.command {
         Some(Commands::Add { hostname }) => {
@@ -219,6 +240,19 @@ pub fn execute_cli(cli: Cli) -> i32 {
         Some(Commands::Info { hostname, pretty }) => {
             run_info(&mut io::stdout(), &hostname, config_file.as_deref(), pretty)
         }
+        Some(Commands::Tui { target }) => {
+            let opts = LaunchOptions {
+                target,
+                config_file: config_file.filter(|s| !s.is_empty()).map(PathBuf::from),
+                auto_connect: false,
+                host_hint: None,
+            };
+            if let Err(err) = sshftp::run_blocking(opts) {
+                eprintln!("Error running built-in SSH/SFTP TUI: {err}");
+                return 1;
+            }
+            0
+        }
         Some(Commands::Completion { shell }) => {
             run_completion(&mut io::stdout(), shell);
             0
@@ -245,7 +279,12 @@ pub fn execute_cli(cli: Cli) -> i32 {
         ),
         None => {
             if cli.host_and_command.is_empty() {
-                run_interactive_mode(config_file, cli.search, cli.no_update_check)
+                run_interactive_mode(
+                    config_file,
+                    cli.search,
+                    cli.no_update_check,
+                    builtin_tui_override,
+                )
             } else {
                 // Support `sshm my-server -c /path/to/config` in addition to `sshm -c /path my-server`
                 let mut effective_config = config_file;
@@ -264,6 +303,7 @@ pub fn execute_cli(cli: Cli) -> i32 {
                     remote_command,
                     effective_config.as_deref(),
                     cli.tty,
+                    builtin_tui_override,
                 )
             }
         }
@@ -274,6 +314,7 @@ fn run_interactive_mode(
     config_file: Option<String>,
     search_mode: bool,
     no_update_check: bool,
+    builtin_tui_override: Option<bool>,
 ) -> i32 {
     let parse_hosts = |cfg: Option<&str>| match cfg {
         Some(path) if !path.is_empty() => parse_ssh_config_file(Path::new(path)),
@@ -316,6 +357,7 @@ fn run_interactive_mode(
         search_mode,
         APP_VERSION.to_string(),
         no_update_check,
+        builtin_tui_override,
     ) {
         eprintln!("Error running interactive mode: {err}");
         return 1;
@@ -328,6 +370,7 @@ fn connect_to_host(
     remote_command: &[String],
     config_file: Option<&str>,
     force_tty: bool,
+    builtin_tui_override: Option<bool>,
 ) -> i32 {
     let host_found = match config_file {
         Some(path) if !path.is_empty() => quick_host_exists_in_file(host_name, Path::new(path)),
@@ -356,6 +399,32 @@ fn connect_to_host(
         Err(err) => {
             eprintln!("Warning: Could not initialize connection history: {err}");
         }
+    }
+
+    let use_builtin_tui = builtin_tui_override
+        .unwrap_or_else(|| load_app_config().unwrap_or_default().is_use_builtin_tui());
+
+    if use_builtin_tui && remote_command.is_empty() {
+        let host_hint = match config_file {
+            Some(path) if !path.is_empty() => get_ssh_host_from_file(host_name, Path::new(path)),
+            _ => get_ssh_host(host_name),
+        }
+        .ok()
+        .map(|h| HostHint::from_ssh_host(&h));
+
+        let opts = LaunchOptions {
+            target: Some(host_name.to_string()),
+            config_file: config_file
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from),
+            auto_connect: true,
+            host_hint,
+        };
+        if let Err(err) = sshftp::run_blocking(opts) {
+            eprintln!("Error running built-in SSH/SFTP TUI: {err}");
+            return 1;
+        }
+        return 0;
     }
 
     let mut args: Vec<String> = Vec::new();

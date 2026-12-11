@@ -58,6 +58,11 @@ pub struct AppConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub update_url: Option<String>,
 
+    /// If true, open interactive SSH connections using the built-in SSH/SFTP TUI client
+    /// instead of invoking the system `ssh` command (default: `true`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_builtin_tui: Option<bool>,
+
     /// Configurable key bindings.
     #[serde(default)]
     pub key_bindings: KeyBindings,
@@ -78,6 +83,12 @@ impl AppConfig {
     pub fn is_update_check_enabled(&self) -> bool {
         self.check_for_updates.unwrap_or(true)
     }
+
+    /// Returns true if interactive SSH connections should use the built-in SSH/SFTP TUI
+    /// client instead of the system `ssh` command (default: true).
+    pub fn is_use_builtin_tui(&self) -> bool {
+        self.use_builtin_tui.unwrap_or(true)
+    }
 }
 
 /// Returns the default key bindings configuration.
@@ -95,6 +106,7 @@ pub fn get_default_app_config() -> AppConfig {
         focus_search_on_start: None,
         ping_on_start: None,
         update_url: None,
+        use_builtin_tui: None,
         key_bindings: get_default_key_bindings(),
     }
 }
@@ -169,6 +181,7 @@ mod tests {
         assert!(cfg.is_update_check_enabled());
         assert!(!cfg.is_focus_search_on_start());
         assert!(cfg.is_ping_on_start());
+        assert!(cfg.is_use_builtin_tui());
         assert_eq!(cfg.key_bindings.quit_keys, vec!["q", "ctrl+c"]);
         assert!(!cfg.key_bindings.disable_esc_quit);
     }
@@ -205,6 +218,7 @@ mod tests {
               "check_for_updates": false,
               "focus_search_on_start": false,
               "ping_on_start": false,
+              "use_builtin_tui": false,
               "update_url": "https://updates.example.com",
               "key_bindings": {
                 "quit_keys": [],
@@ -218,6 +232,7 @@ mod tests {
         assert!(!loaded.is_update_check_enabled());
         assert!(!loaded.is_focus_search_on_start());
         assert!(!loaded.is_ping_on_start());
+        assert!(!loaded.is_use_builtin_tui());
         assert_eq!(
             loaded.update_url.as_deref(),
             Some("https://updates.example.com")

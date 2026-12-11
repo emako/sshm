@@ -14,6 +14,7 @@ pub mod utils;
 pub mod view;
 
 use std::io;
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
@@ -27,6 +28,7 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 
 use crate::config::{load_app_config, SSHHost};
+use crate::sshftp::{self, HostHint, LaunchOptions};
 use crate::ui::add_form::{AddForm, AddFormAction};
 use crate::ui::app::{App, AppAction};
 use crate::ui::edit_form::{EditForm, EditFormAction};
@@ -70,6 +72,7 @@ pub fn run_interactive_mode(
     search_flag: bool,
     current_version: String,
     no_update_check: bool,
+    builtin_tui_override: Option<bool>,
 ) -> Result<()> {
     let mut app = App::new(
         hosts,
@@ -77,54 +80,72 @@ pub fn run_interactive_mode(
         search_flag,
         current_version,
         no_update_check,
+        builtin_tui_override,
     );
 
-    let mut guard = TerminalGuard::enter()?;
-    let pending_action = loop {
-        app.poll_background();
-        guard.terminal.draw(|frame| view::render(frame, &mut app))?;
+    loop {
+        let mut guard = TerminalGuard::enter()?;
+        let pending_action = loop {
+            app.poll_background();
+            guard.terminal.draw(|frame| view::render(frame, &mut app))?;
 
-        if event::poll(Duration::from_millis(80))? {
-            if let Event::Key(key) = event::read()? {
-                if key.kind != KeyEventKind::Press {
-                    continue;
-                }
-                match app.handle_key(key) {
-                    AppAction::Continue => {}
-                    other => break other,
-                }
-            }
-        }
-    };
-
-    guard.restore()?;
-    drop(guard);
-
-    match pending_action {
-        AppAction::ExecSsh(args) => {
-            let status = Command::new("ssh").args(&args).status()?;
-            if let Some(code) = status.code() {
-                if code != 0 {
-                    std::process::exit(code);
+            if event::poll(Duration::from_millis(80))? {
+                if let Event::Key(key) = event::read()? {
+                    if key.kind != KeyEventKind::Press {
+                        continue;
+                    }
+                    match app.handle_key(key) {
+                        AppAction::Continue => {}
+                        other => break other,
+                    }
                 }
             }
+        };
+
+        guard.restore()?;
+        drop(guard);
+
+        match pending_action {
+            AppAction::OpenBuiltinTui { host, config_file } => {
+                let opts = LaunchOptions {
+                    target: Some(host.name.clone()),
+                    config_file: config_file.filter(|s| !s.is_empty()).map(PathBuf::from),
+                    auto_connect: true,
+                    host_hint: Some(HostHint::from_ssh_host(&host)),
+                };
+                if let Err(err) = sshftp::run_blocking(opts) {
+                    app.set_timed_error(format!("Built-in TUI error: {err}"));
+                }
+                app.refresh_filtered_hosts(false);
+                continue;
+            }
+            AppAction::ExecSsh(args) => {
+                let status = Command::new("ssh").args(&args).status()?;
+                if let Some(code) = status.code() {
+                    if code != 0 {
+                        std::process::exit(code);
+                    }
+                }
+                break;
+            }
+            AppAction::ApplyVelopackUpdate(update_info) => {
+                println!(
+                    "Downloading and applying Velopack update {}...",
+                    update_info.TargetFullRelease.Version
+                );
+                let app_cfg = load_app_config().unwrap_or_default();
+                download_and_apply_update(
+                    &CheckOptions::default(),
+                    app_cfg.update_url.as_deref(),
+                    &update_info,
+                    None,
+                    true,
+                    None,
+                )?;
+                break;
+            }
+            AppAction::Quit | AppAction::Continue => break,
         }
-        AppAction::ApplyVelopackUpdate(update_info) => {
-            println!(
-                "Downloading and applying Velopack update {}...",
-                update_info.TargetFullRelease.Version
-            );
-            let app_cfg = load_app_config().unwrap_or_default();
-            download_and_apply_update(
-                &CheckOptions::default(),
-                app_cfg.update_url.as_deref(),
-                &update_info,
-                None,
-                true,
-                None,
-            )?;
-        }
-        AppAction::Quit | AppAction::Continue => {}
     }
 
     Ok(())

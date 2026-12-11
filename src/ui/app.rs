@@ -9,7 +9,7 @@ use ratatui::widgets::TableState;
 use crate::config::{
     delete_ssh_host_with_line, filter_visible_hosts, get_all_config_files,
     get_all_config_files_from_base, load_app_config, parse_ssh_config, parse_ssh_config_file,
-    AppConfig, SSHHost,
+    save_app_config, AppConfig, SSHHost,
 };
 use crate::connectivity::{HostPingResult, PingManager};
 use crate::history::HistoryManager;
@@ -44,6 +44,10 @@ pub enum AppAction {
     Continue,
     Quit,
     ExecSsh(Vec<String>),
+    OpenBuiltinTui {
+        host: Box<SSHHost>,
+        config_file: Option<String>,
+    },
     ApplyVelopackUpdate(Box<velopack::UpdateInfo>),
 }
 
@@ -76,6 +80,7 @@ pub struct App {
     pub file_selector: Option<FileSelector>,
     pub error_message: Option<String>,
     pub error_expires_at: Option<Instant>,
+    persist_config: bool,
     ping_rx: Option<Receiver<HostPingResult>>,
     update_rx: Option<Receiver<Result<UpdateStatus, UpdateError>>>,
 }
@@ -88,10 +93,14 @@ impl App {
         search_flag: bool,
         current_version: String,
         no_update_check: bool,
+        builtin_tui_override: Option<bool>,
     ) -> Self {
         let mut app_config = load_app_config().unwrap_or_default();
         if no_update_check {
             app_config.check_for_updates = Some(false);
+        }
+        if let Some(use_builtin) = builtin_tui_override {
+            app_config.use_builtin_tui = Some(use_builtin);
         }
         let history_manager = HistoryManager::new().ok();
         let mut app = Self::new_with_deps(
@@ -102,6 +111,7 @@ impl App {
             app_config,
             history_manager,
         );
+        app.persist_config = true;
         app.init_background_tasks();
         app
     }
@@ -162,6 +172,7 @@ impl App {
             file_selector: None,
             error_message: None,
             error_expires_at: None,
+            persist_config: false,
             ping_rx: None,
             update_rx: None,
         }
@@ -342,6 +353,12 @@ impl App {
         };
         if let Some(ref mut hm) = self.history_manager {
             let _ = hm.record_connection(&host.name);
+        }
+        if self.app_config.is_use_builtin_tui() {
+            return AppAction::OpenBuiltinTui {
+                host: Box::new(host),
+                config_file: self.config_file.clone(),
+            };
         }
         let mut args = Vec::new();
         if let Some(ref cfg) = self.config_file {
@@ -698,6 +715,13 @@ impl App {
             (KeyCode::Char('r'), KeyModifiers::NONE) => {
                 self.sort_mode = SortMode::ByLastUsed;
                 self.refresh_filtered_hosts(false);
+            }
+            (KeyCode::Char('t'), KeyModifiers::NONE) => {
+                let next = !self.app_config.is_use_builtin_tui();
+                self.app_config.use_builtin_tui = Some(next);
+                if self.persist_config {
+                    let _ = save_app_config(&self.app_config);
+                }
             }
             (KeyCode::Char('U'), KeyModifiers::SHIFT) | (KeyCode::Char('U'), KeyModifiers::NONE) => {
                 self.view_mode = ViewMode::Update;
