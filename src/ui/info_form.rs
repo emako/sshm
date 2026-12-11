@@ -41,6 +41,7 @@ impl InfoForm {
     pub fn handle_key(&self, key: KeyEvent) -> InfoFormAction {
         match (key.code, key.modifiers) {
             (KeyCode::Esc, _)
+            | (KeyCode::Left, _)
             | (KeyCode::Char('q'), KeyModifiers::NONE)
             | (KeyCode::Char('c'), KeyModifiers::CONTROL) => InfoFormAction::Close,
             (KeyCode::Enter, _) | (KeyCode::Char('e'), KeyModifiers::NONE) => {
@@ -133,7 +134,7 @@ impl InfoForm {
         ]));
         lines.push(Line::from(vec![
             Span::raw("  "),
-            Span::styled("q/Esc", action_style),
+            Span::styled("q/Esc/←", action_style),
             Span::styled(" - Return to host list", help_style),
         ]));
 

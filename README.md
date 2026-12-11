@@ -93,7 +93,7 @@ sshm
 | `a` | Add a new host (prompts for target file when `Include` files exist) |
 | `e` | Edit selected host (works from search too; `Ctrl+T` switch tabs, `Ctrl+A`/`Ctrl+D` manage multi-host aliases, `Ctrl+S` save) |
 | `Ctrl+C` | Copy selected host Hostname/IP to the clipboard |
-| `i` | Show host information (`e`/`Enter` switches to edit) |
+| `i` / `→` | Show host information (`e`/`Enter` switches to edit; `←` returns) |
 | `m` | Move host to another SSH config file (requires `Include` directives) |
 | `d` | Delete selected host (with confirmation dialog) |
 | `f` | Setup Local (`-L`), Remote (`-R`), or Dynamic (`-D`) port forwarding |

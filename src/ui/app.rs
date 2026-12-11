@@ -288,6 +288,18 @@ impl App {
         }
     }
 
+    fn open_info_selected(&mut self) {
+        if let Some(host) = self.selected_host().cloned() {
+            match InfoForm::new(&host.name, self.config_file.as_deref()) {
+                Ok(form) => {
+                    self.info_form = Some(form);
+                    self.view_mode = ViewMode::Info;
+                }
+                Err(err) => self.set_timed_error(err.to_string()),
+            }
+        }
+    }
+
     /// Copies the selected host's Hostname/IP to the system clipboard.
     fn copy_selected_ip(&mut self) {
         let Some(host) = self.selected_host() else {
@@ -721,16 +733,8 @@ impl App {
                     }
                 }
             }
-            (KeyCode::Char('i'), KeyModifiers::NONE) => {
-                if let Some(host) = self.selected_host().cloned() {
-                    match InfoForm::new(&host.name, self.config_file.as_deref()) {
-                        Ok(form) => {
-                            self.info_form = Some(form);
-                            self.view_mode = ViewMode::Info;
-                        }
-                        Err(err) => self.set_timed_error(err.to_string()),
-                    }
-                }
+            (KeyCode::Char('i'), KeyModifiers::NONE) | (KeyCode::Right, _) => {
+                self.open_info_selected();
             }
             (KeyCode::Char('d'), KeyModifiers::NONE) => {
                 if let Some(host) = self.selected_host().cloned() {
@@ -878,5 +882,17 @@ mod tests {
                 || app.error_message.is_some(),
             "ctrl+c should copy IP (or report clipboard error), not quit"
         );
+    }
+
+    #[test]
+    fn i_and_right_both_open_info() {
+        for code in [KeyCode::Char('i'), KeyCode::Right] {
+            let mut app = test_app(vec![sample_host("web", "10.0.0.1")], false);
+            let _ = app.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
+            assert!(
+                app.view_mode == ViewMode::Info || app.error_message.is_some(),
+                "{code:?} should open info or report a load error"
+            );
+        }
     }
 }

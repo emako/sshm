@@ -282,9 +282,9 @@ fn render_list_view(frame: &mut Frame, app: &mut App, area: Rect) {
     let help_text = if app.search_mode {
         " ↑/↓: select • Enter: connect • e: edit • Ctrl+C: copy IP • Tab: table • Esc: clear/quit"
     } else if has_update {
-        " ↑/↓ • Enter: connect • e: edit • Ctrl+C: copy IP • S/Tab • U: update • h: help • q: quit"
+        " ↑/↓ • Enter: connect • e: edit • i/→: info • Ctrl+C • S/Tab • U • h • q"
     } else {
-        " ↑/↓: navigate • Enter: connect • e: edit • Ctrl+C: copy IP • S/Tab: search • h: help • q: quit"
+        " ↑/↓: navigate • Enter: connect • e: edit • i/→: info • Ctrl+C: copy IP • S/Tab • h: help • q: quit"
     };
     frame.render_widget(Paragraph::new(help_text).style(help_style()), chunks[idx]);
 }

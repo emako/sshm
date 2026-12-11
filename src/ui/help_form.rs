@@ -68,7 +68,7 @@ impl HelpForm {
             Line::raw(""),
             kv("⏎", "connect (also from search)"),
             kv("↑↓", "select (Ctrl+P/N in search)"),
-            kv("i", "show host information"),
+            kv("i/→", "show host information"),
             kv("^C", "copy selected Hostname/IP"),
             kv("s/", "search hosts"),
             kv("Tab", "switch search / table"),
